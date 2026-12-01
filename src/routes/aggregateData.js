@@ -1,16 +1,13 @@
 const { buildAppendIncludes } = require("../utils/buildAppendIncludes");
 const { buildEpisodesProjection } = require("./buildEpisodesProjection");
+const { buildItemSort } = require("./utils/buildItemSort");
 const { collectionData } = require("../utils/mongoClient");
 const { config } = require("../config");
 const { filterEpisodesBySeason } = require("./filterEpisodesBySeason");
 const { getBooleanFilters } = require("./utils/getBooleanFilters");
 const { getPipelineByNames } = require("./getPipelineByNames");
 const { getPipelineFromTVShow } = require("./getPipelineFromTVShow");
-const { getPopularityFilters } = require("./getPopularityFilters");
-const {
-  getRatingsFilters,
-  getRatingsProjection,
-} = require("./getRatingsFilters");
+const { getRatingsProjection } = require("./getRatingsFilters");
 const { parseReleaseDateRange } = require("../utils/parseReleaseDateRange");
 const { resolveLimit } = require("./utils/resolveLimit");
 
@@ -125,25 +122,10 @@ const aggregateData = async (
     typeof platforms_query !== "undefined" && platforms_query
       ? platforms_query
       : "";
-  const popularity_filters_query_value =
-    typeof popularity_filters_query !== "undefined" && popularity_filters_query
-      ? String(popularity_filters_query)
-      : "all";
-  const popularity_filters = await getPopularityFilters(
-    popularity_filters_query_value,
-  );
-  const sortByPopularity = Boolean(
-    sort_by_query === "popularity" ||
-    (!sort_by_query &&
-      popularity_filters_query &&
-      !ratings_filters_query &&
-      popularity_filters.length > 0),
-  );
   const ratings_filters_query_value =
     typeof ratings_filters_query !== "undefined" && ratings_filters_query
       ? String(ratings_filters_query)
       : "all";
-  const ratings_filters = await getRatingsFilters(ratings_filters_query_value);
   const release_date =
     typeof release_date_query !== "undefined" && release_date_query
       ? release_date_query
@@ -162,32 +144,17 @@ const aggregateData = async (
   const status =
     typeof status_query !== "undefined" && status_query ? status_query : "";
 
-  const rankField = {
-    top_ranking: "imdb.top_ranking",
-    mojo_rank: "mojo.rank",
-  }[sort_by_query];
+  const { rankFilter, sort, sortFields } = await buildItemSort({
+    order: order_query,
+    popularitySources: popularity_filters_query,
+    ratingsSources: ratings_filters_query,
+    sortBy: sort_by_query,
+  });
 
   const addFields_popularity_and_ratings = {
     $addFields: {
-      popularity_average: {
-        $round: [{ $avg: popularity_filters }, 2],
-      },
-      ratings_average: {
-        $round: [
-          {
-            $avg: ratings_filters,
-          },
-          1,
-        ],
-      },
+      ...sortFields,
       releaseDateAsDate: { $dateFromString: { dateString: "$release_date" } },
-      sortAvgField: {
-        $cond: [
-          { $eq: [{ $avg: popularity_filters }, null] },
-          sortByPopularity && order_query === "desc" ? -Infinity : Infinity,
-          { $avg: popularity_filters },
-        ],
-      },
     },
   };
 
@@ -295,8 +262,8 @@ const aggregateData = async (
     }
   }
 
-  if (rankField) {
-    matchConditions.push({ [rankField]: { $type: "number", $gt: 0 } });
+  if (rankFilter) {
+    matchConditions.push(rankFilter);
   }
 
   const match_min_ratings_and_release_date = {
@@ -307,42 +274,7 @@ const aggregateData = async (
 
   const limit_results = { $limit: limit };
   const skip_results = { $skip: (page - 1) * limit };
-  const additionalSort = rankField
-    ? { [rankField]: order_query === "desc" ? -1 : 1 }
-    : {};
-
-  let baseSort = {
-    sortAvgField: 1,
-    popularity_average: 1,
-    ratings_average: -1,
-    title: 1,
-  };
-
-  if (
-    sort_by_query === "ratings" ||
-    sort_by_query === "popularity" ||
-    (!sort_by_query && order_query)
-  ) {
-    const direction =
-      order_query === "asc" || (sortByPopularity && !order_query) ? 1 : -1;
-    if (sortByPopularity) {
-      baseSort.sortAvgField = direction;
-    } else {
-      baseSort = {
-        ratings_average: direction,
-        sortAvgField: 1,
-        popularity_average: 1,
-        title: 1,
-      };
-    }
-  }
-
-  const sort_stage = {
-    $sort: {
-      ...additionalSort,
-      ...baseSort,
-    },
-  };
+  const sort_stage = { $sort: sort };
 
   const remove_keys_base = {
     ...(awards_append ? {} : { awards: 0 }),

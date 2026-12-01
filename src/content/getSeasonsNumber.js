@@ -24,4 +24,20 @@ const getSeasonsNumber = async (allocineHomepage, data) => {
   return seasonsNumber;
 };
 
-module.exports = { getSeasonsNumber };
+/**
+ * Extracts season numbers from IMDb page data.
+ *
+ * @param {object|null} [nextData] - The IMDb page data.
+ * @returns {number[]} The season numbers in ascending order.
+ */
+const getImdbSeasons = (nextData) => {
+  const seasons = nextData?.props?.pageProps?.mainColumnData?.episodes?.seasons;
+  if (!Array.isArray(seasons)) return [];
+
+  const numbers = seasons
+    .map((season) => Number(season?.number))
+    .filter((number) => Number.isSafeInteger(number) && number > 0);
+  return [...new Set(numbers)].sort((a, b) => a - b);
+};
+
+module.exports = { getImdbSeasons, getSeasonsNumber };

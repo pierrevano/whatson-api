@@ -220,6 +220,34 @@ const params = {
     },
   },
 
+  title_search_sorts_by_popularity_rank_descending: {
+    query: `?title=the&sort_by=popularity&order=desc&limit=${maxLimitLargeDocuments}`,
+    expectedResult: (items) => {
+      const averageRanks = items.map(({ allocine, imdb, tmdb, trakt }) => {
+        const ranks = [allocine, imdb, tmdb, trakt]
+          .map((provider) => provider?.popularity)
+          .filter(Number.isFinite);
+        return ranks.length
+          ? ranks.reduce((total, rank) => total + rank, 0) / ranks.length
+          : -Infinity;
+      });
+
+      const distinctRanks = new Set(averageRanks.filter(Number.isFinite));
+      expect(distinctRanks.size).toBeGreaterThan(1);
+      expect(averageRanks).toEqual([...averageRanks].sort((a, b) => b - a));
+    },
+  },
+
+  title_search_sorts_by_top_ranking_ascending_without_order: {
+    query: `?title=the&sort_by=top_ranking&limit=${maxLimitLargeDocuments}`,
+    expectedResult: (items) => {
+      const ranks = items.map((item) => item.imdb?.top_ranking);
+      ranks.forEach((rank) => expect(rank).toBeGreaterThan(0));
+      expect(new Set(ranks).size).toBeGreaterThan(1);
+      expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+    },
+  },
+
   title_search_preserves_total_on_partial_last_page_with_default_limit: {
     query: "?title=wolf",
     expectedResult: async (items, response) => {
@@ -399,6 +427,34 @@ const params = {
     query: `?item_type=movie,tvshow&is_active=true&append_to_response=${config.appendToResponse}&limit=${maxLimitLargeDocuments}&episodes_append_to_response=title,description,url,release_date`,
     expectedResult: (items) =>
       items.forEach((item) => checkTypes(item, itemSchema)),
+  },
+
+  title_search_all_keys_type_check: {
+    query: `?title=the&append_to_response=${config.appendToResponse}&episodes_append_to_response=${config.episodesAppendToResponseValues.join(",")}`,
+    expectedResult: (items) => {
+      const searchItemSchema = { ...itemSchema };
+      delete searchItemSchema.popularity_average;
+      delete searchItemSchema.ratings_average;
+
+      expect(items.length).toBeGreaterThanOrEqual(
+        config.minimumNumberOfItems.softDefault,
+      );
+      items.forEach((item) => checkTypes(item, searchItemSchema));
+    },
+  },
+
+  sorted_title_search_all_keys_type_check: {
+    query: `?title=the&append_to_response=${config.appendToResponse}&episodes_append_to_response=${config.episodesAppendToResponseValues.join(",")}&sort_by=popularity`,
+    expectedResult: (items) => {
+      const searchItemSchema = { ...itemSchema };
+      delete searchItemSchema.popularity_average;
+      delete searchItemSchema.ratings_average;
+
+      expect(items.length).toBeGreaterThanOrEqual(
+        config.minimumNumberOfItems.softDefault,
+      );
+      items.forEach((item) => checkTypes(item, searchItemSchema));
+    },
   },
 
   name_lists_are_arrays_of_strings: {

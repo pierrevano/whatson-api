@@ -2,6 +2,7 @@ const { config } = require("../config");
 const {
   convertFrenchDateToISOString,
 } = require("../utils/convertFrenchDateToISOString");
+const { getAllocineCasting } = require("./getAllocineCasting");
 const { getCheerioContent } = require("../utils/getCheerioContent");
 const { getComposers } = require("./getComposers");
 const { getContentUrl } = require("../utils/getContentUrl");
@@ -58,9 +59,17 @@ const getAllocineInfo = async (allocineHomepage, compare) => {
 
     const image = $('meta[property="og:image"]').attr("content") || null;
 
+    const isMovie = allocineHomepage.includes(config.baseURLTypeFilms);
     const metadata = getContentUrl($, false, allocineHomepage);
-    const aggregateRating = metadata?.aggregateRating;
-    const composers = getComposers(metadata);
+    let aggregateRating = metadata?.aggregateRating;
+    const graph = metadata?.["@graph"];
+    if (aggregateRating == null && Array.isArray(graph)) {
+      const schemaType = isMovie ? "Movie" : "TVSeries";
+      aggregateRating = graph.find(
+        (item) => item?.["@type"] === schemaType,
+      )?.aggregateRating;
+    }
+    const composers = getComposers(metadata) ?? (await getAllocineCasting($));
     const directors = await getDirectors(allocineHomepage, metadata);
     const leClub = $(".button-club-300").length > 0;
     const lesIndes = $(".button-les-indes").length > 0;
@@ -74,9 +83,8 @@ const getAllocineInfo = async (allocineHomepage, compare) => {
     const frenchDateStr = $(".meta-body-item.meta-body-info .date").text()
       ? $(".meta-body-item.meta-body-info .date").text()
       : $(".meta-body-item.meta-body-info").text();
-    let releaseDate = null;
-    releaseDate =
-      !compare && allocineHomepage.includes(config.baseURLTypeFilms)
+    const releaseDate =
+      !compare && isMovie
         ? convertFrenchDateToISOString(frenchDateStr)
         : convertFrenchDateToISOString(frenchDateStr, true);
     const status = compare

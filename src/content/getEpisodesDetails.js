@@ -7,8 +7,7 @@ const {
 } = require("../utils/convertFrenchDateToISOString");
 const { formatDate } = require("../utils/formatDate");
 const { getCheerioContent } = require("../utils/getCheerioContent");
-const { getImdbRating } = require("./getImdbRating");
-const { getSeasonsNumber } = require("../content/getSeasonsNumber");
+const { getImdbSeasons, getSeasonsNumber } = require("./getSeasonsNumber");
 const { logErrors } = require("../utils/logErrors");
 const { processEpisodesPagination } = require("./processEpisodesPagination");
 const { sortEpisodes } = require("../utils/sortEpisodes");
@@ -85,6 +84,7 @@ const parseImdbEpisodes = async (imdbHomepage, season) => {
  * @param {string} imdbHomepage - The IMDb homepage URL for the tvshow.
  * @param {string} imdbId - The IMDb title ID for the tvshow.
  * @param {object} data - The TMDB API response data for the tvshow.
+ * @param {object|null} [imdbData] - IMDb data.
  * @returns {Promise<Array<Object>|null>} A promise that resolves to an array of episode details across all seasons, or null if no data is available.
  */
 const getEpisodesDetails = async (
@@ -92,6 +92,7 @@ const getEpisodesDetails = async (
   imdbHomepage,
   imdbId,
   data,
+  imdbData,
 ) => {
   if (allocineHomepage.includes(config.baseURLTypeFilms)) return null;
 
@@ -99,39 +100,26 @@ const getEpisodesDetails = async (
   let shouldProcessPagination = false;
 
   try {
-    let totalSeasons = null;
-
-    if (config.specialItems.includes(imdbId)) {
-      const { seasonsNumber: imdbSeasonsNumber } =
-        await getImdbRating(imdbHomepage);
-
-      if (imdbSeasonsNumber != null) {
-        totalSeasons = imdbSeasonsNumber;
-      }
+    let seasonNumbers = getImdbSeasons(imdbData?.nextData);
+    if (!seasonNumbers.length) {
+      const seasonsNumber = await getSeasonsNumber(allocineHomepage, data);
+      seasonNumbers = Array.from(
+        { length: seasonsNumber ?? 0 },
+        (_, index) => index + 1,
+      );
     }
-
-    if (!totalSeasons) {
-      totalSeasons = await getSeasonsNumber(allocineHomepage, data);
-    }
-
-    if (!totalSeasons || totalSeasons < 1) return null;
 
     const maxParallelSeasonRequests = config.maxParallelSeasonRequests;
     let paginationCursor = null;
 
     for (
-      let season = 1;
-      season <= totalSeasons;
-      season += maxParallelSeasonRequests
+      let index = 0;
+      index < seasonNumbers.length;
+      index += maxParallelSeasonRequests
     ) {
-      const seasonsBatch = Array.from(
-        {
-          length: Math.min(
-            maxParallelSeasonRequests,
-            totalSeasons - season + 1,
-          ),
-        },
-        (_, index) => season + index,
+      const seasonsBatch = seasonNumbers.slice(
+        index,
+        index + maxParallelSeasonRequests,
       );
 
       const batchResults = await Promise.allSettled(

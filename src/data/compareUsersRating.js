@@ -241,22 +241,17 @@ const compareUsersRating = async (
       highestEpisode,
       lowestEpisode;
     if (hasTvShowTmdbData) {
-      const imdb_seasons_number = config.specialItems.includes(imdbId)
-        ? imdbRatingData.seasonsNumber
-        : null;
-      const seasonsNumberPromise =
-        imdb_seasons_number != null
-          ? Promise.resolve(imdb_seasons_number)
-          : getSeasonsNumber(allocineHomepage, tmdbData);
       episodesDetails = await getEpisodesDetails(
         allocineHomepage,
         imdbHomepage,
         imdbId,
         tmdbData,
+        imdbData,
       );
       [seasonsNumber, lastEpisode, highestEpisode, lowestEpisode] =
         await Promise.all([
-          seasonsNumberPromise,
+          imdbRatingData.seasonsNumber ??
+            getSeasonsNumber(allocineHomepage, tmdbData),
           getLastEpisode(allocineHomepage, episodesDetails, tmdbData),
           getHighestRatedEpisode(allocineHomepage, episodesDetails),
           getLowestRatedEpisode(allocineHomepage, episodesDetails),

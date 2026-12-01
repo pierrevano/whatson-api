@@ -38,16 +38,12 @@ const buildConfig = (configOverrides) => {
  * @param {string} origin - Identifier of the caller used for logging and retry diagnostics.
  * @param {{
  *   handleConsent?: boolean,
+ *   optional?: boolean,
  *   reuseSharedPage?: boolean,
- * }} [browserFallbackOptions] - Browser-specific options used only if the HTTP request is blocked.
- * @returns {Promise<import("cheerio").CheerioAPI>} The Cheerio instance. Exhausted retries are passed to logErrors.
+ * }} [fallbackOptions] - Browser-specific options used only if the HTTP request is blocked. Set `optional` to return null on failure.
+ * @returns {Promise<import("cheerio").CheerioAPI|null>} The Cheerio instance. Exhausted retries are passed to logErrors for required requests.
  */
-const getCheerioContent = async (
-  url,
-  options,
-  origin,
-  browserFallbackOptions,
-) => {
+const getCheerioContent = async (url, options, origin, fallbackOptions) => {
   const maxAttempts = origin === "getMetacriticRating" ? 2 : config.retries;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -74,6 +70,8 @@ const getCheerioContent = async (
       logExecutionTime(origin, url, response.status, startTime);
       return $;
     } catch (error) {
+      if (fallbackOptions?.optional) return null;
+
       const statusCode = error?.response?.status;
       const containsNullValue = url.includes("null");
       let canRetry = attempt < maxAttempts && !containsNullValue;
@@ -84,7 +82,7 @@ const getCheerioContent = async (
           const $ = await getCheerioContentWithBrowser(
             url,
             origin,
-            browserFallbackOptions,
+            fallbackOptions,
           );
           return $;
         } catch (browserError) {

@@ -73,6 +73,10 @@ const logErrors = (error, item, origin) => {
 
   reportError(null, null, statusCode ?? 500, new Error(errorMsg));
 
+  if (statusCode === 403 || statusCode === 429) {
+    error.code = homepageStatusErrorCode;
+  }
+
   if (
     error?.code === homepageStatusErrorCode &&
     process.env.SKIP_ITEM_ON_HOMEPAGE_STATUS_ERROR !== "false"

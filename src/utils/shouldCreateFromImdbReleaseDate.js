@@ -1,7 +1,10 @@
 const { config } = require("../config");
+const { getAllocineInfo } = require("../content/getAllocineInfo");
 const { httpClient } = require("./httpClient");
 
-const shouldCreateFromImdbReleaseDate = async (imdbData) => {
+const releaseDateFields = ["year", "month", "day"];
+
+const shouldCreateFromImdbReleaseDate = async (imdbData, allocineHomepage) => {
   if (process.env.CHECK_MISSING_ALLOCINE_IDS !== "true") {
     return { shouldCreate: true, reason: null };
   }
@@ -12,6 +15,7 @@ const shouldCreateFromImdbReleaseDate = async (imdbData) => {
     10,
   );
   let releaseDate = mainColumnData?.releaseDate;
+  let rejectedFestivalDate = false;
 
   try {
     const { data } = await httpClient.post(
@@ -23,7 +27,7 @@ const shouldCreateFromImdbReleaseDate = async (imdbData) => {
               edges {
                 node {
                   country { id }
-                  year month day
+                  ${releaseDateFields.join(" ")}
                   attributes { text }
                 }
               }
@@ -45,27 +49,39 @@ const shouldCreateFromImdbReleaseDate = async (imdbData) => {
     const currentReleaseDates = releaseDates.filter(
       (date) =>
         date.country.id === releaseDate?.country?.id &&
-        ["year", "month", "day"].every(
-          (key) => date[key] === releaseDate?.[key],
+        releaseDateFields.every(
+          (field) => date[field] === releaseDate?.[field],
         ),
     );
+    const isFrenchReleaseDate = (date) => date.country.id === "FR" && date.year;
     releaseDate =
-      nonFestivalReleaseDates.find(
-        (date) => date.country.id === "FR" && date.year,
-      ) ||
+      nonFestivalReleaseDates.find(isFrenchReleaseDate) ||
       currentReleaseDates.find((date) =>
         nonFestivalReleaseDates.includes(date),
       ) ||
       (currentReleaseDates.length ? null : releaseDate);
+    rejectedFestivalDate =
+      (!releaseDate && currentReleaseDates.length > 0) ||
+      (!releaseDate?.year && releaseDates.some(isFrenchReleaseDate));
   } catch (error) {
     console.log(
       `IMDb release dates unavailable: ${error.message}. Using the current release date.`,
     );
   }
 
-  const releaseYear = Number.parseInt(releaseDate?.year, 10);
-  const releaseMonth = Number.parseInt(releaseDate?.month ?? 1, 10);
-  const releaseDay = Number.parseInt(releaseDate?.day ?? 1, 10);
+  let releaseDateParts = releaseDateFields.map((field) => releaseDate?.[field]);
+  if (
+    rejectedFestivalDate &&
+    allocineHomepage.includes(config.baseURLTypeFilms)
+  ) {
+    const allocineDate = (await getAllocineInfo(allocineHomepage, false))
+      ?.releaseDate;
+    releaseDateParts = allocineDate ? allocineDate.slice(0, 10).split("-") : [];
+  }
+  const [year, month, day] = releaseDateParts;
+  const releaseYear = Number.parseInt(year, 10);
+  const releaseMonth = Number.parseInt(month ?? 1, 10);
+  const releaseDay = Number.parseInt(day ?? 1, 10);
   const hasFullDate =
     Number.isInteger(releaseYear) &&
     Number.isInteger(releaseMonth) &&

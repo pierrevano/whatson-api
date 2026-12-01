@@ -1,3 +1,4 @@
+const { buildItemSort } = require("./utils/buildItemSort");
 const { buildProjection } = require("./buildProjection");
 const { collectionData } = require("../utils/mongoClient");
 const { config } = require("../config");
@@ -194,14 +195,44 @@ const findId = async (json, append_to_response, filtered_seasons) => {
   }
 
   // Step 3: Execute query with projection
-  let results = await executeQuery("find", () =>
-    collectionData
-      .find(query, { projection, maxTimeMS: config.queryMaxTimeMS })
-      .sort({ _id: 1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .toArray(),
-  );
+  const skip = (page - 1) * limit;
+  let results;
+  if (lookupType === "title" && json.sort_by) {
+    const { rankFilter, sort, sortFields } = await buildItemSort({
+      order: json.order,
+      sortBy: json.sort_by,
+    });
+    Object.assign(query, rankFilter);
+
+    const sortKeys = Object.fromEntries(
+      Object.entries(sort).map(([field, direction]) => [
+        Object.hasOwn(sortFields, field) ? `_id.${field}` : field,
+        direction,
+      ]),
+    );
+    const pipeline = [
+      { $match: query },
+      { $set: { _id: { ...sortFields, originalId: "$_id" } } },
+      { $sort: { ...sortKeys, "_id.originalId": 1 } },
+      { $skip: skip },
+      { $limit: limit },
+      { $project: projection },
+    ];
+    results = await executeQuery("aggregate", () =>
+      collectionData
+        .aggregate(pipeline, { maxTimeMS: config.queryMaxTimeMS })
+        .toArray(),
+    );
+  } else {
+    results = await executeQuery("find", () =>
+      collectionData
+        .find(query, { projection, maxTimeMS: config.queryMaxTimeMS })
+        .sort({ _id: 1 })
+        .skip(skip)
+        .limit(limit)
+        .toArray(),
+    );
+  }
   let total_results = results.length;
   if (page > 1 || results.length === limit) {
     total_results = await executeQuery("countDocuments", () =>

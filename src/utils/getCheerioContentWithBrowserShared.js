@@ -74,7 +74,7 @@ const getPlaywrightChromium = (url) => {
 };
 
 /**
- * Logs the failure and stops the run.
+ * Logs the failure and stops the run, or throws an error.
  *
  * @param {{ url: string, origin: string }} request
  * @param {number|null} status
@@ -86,16 +86,21 @@ const abortOnAccessDenied = (
   status,
   requiresManualSession = false,
 ) => {
+  const origin = request.origin || "getCheerioContentWithBrowser";
+  if (!requiresManualSession && status === 403) {
+    const error = new Error(
+      `${origin} - ${request.url}: homepage returned HTTP ${status}.`,
+    );
+    error.response = { status };
+    throw error;
+  }
+
   const error = new Error(
     requiresManualSession
       ? `Browser session setup is required. Run node src/utils/saveBrowserSession.js "${request.url}" to save a browser session, then restart the script.`
       : `${request.origin || "No Origin specified"} - ${request.url}: access denied (HTTP ${status}). Aborting the run.`,
   );
-  logErrors(
-    error,
-    request.url,
-    request.origin || "getCheerioContentWithBrowser",
-  );
+  logErrors(error, request.url, origin);
 };
 
 /**

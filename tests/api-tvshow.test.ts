@@ -1145,10 +1145,46 @@ const params = {
 
           if (item.next_episode) {
             checkSeasonNumber(item.next_episode);
-          } else if (item.last_episode) {
+          }
+          if (item.last_episode) {
             checkSeasonNumber(item.last_episode);
           }
         }
+      });
+    },
+  },
+
+  tvshow_last_episode_season_matches_seasons_number: {
+    query: "/tvshow/1399?append_to_response=last_episode",
+    expectedResult: (item) => {
+      expect(item.id).toBe(1399);
+      expect(item.seasons_number).toBe(8);
+      expect(item.last_episode?.season).toBe(item.seasons_number);
+    },
+  },
+
+  tvshow_last_episode_is_in_final_season_with_rated_episodes: {
+    query: `?item_type=tvshow&is_active=true,false&append_to_response=episodes_details,last_episode&episodes_append_to_response=release_date&limit=${maxLimitLargeDocuments}`,
+    expectedResult: (items) => {
+      const today = formatDate(new Date());
+      const showsWithRatedFinalSeason = items.filter(
+        (item) =>
+          item.seasons_number > 0 &&
+          item.episodes_details?.some(
+            (episode) =>
+              episode.season === item.seasons_number &&
+              episode.release_date &&
+              formatDate(episode.release_date) < today &&
+              episode.users_rating &&
+              episode.users_rating_count,
+          ),
+      );
+
+      expect(showsWithRatedFinalSeason.length).toBeGreaterThan(0);
+      showsWithRatedFinalSeason.forEach((item) => {
+        withErrorContext(`TV show ${item.id}`, () => {
+          expect(item.last_episode?.season).toBe(item.seasons_number);
+        });
       });
     },
   },
@@ -1518,6 +1554,26 @@ const params = {
       expect(item.id).toBe(60715);
       expect(Array.isArray(item.episodes_details)).toBe(true);
       expect(item.episodes_details.length).toBeGreaterThan(50);
+    },
+  },
+
+  tvshow_episodes_have_unique_ids_titles_and_descriptions: {
+    query:
+      "/tvshow/39077?append_to_response=episodes_details&episodes_append_to_response=title,description",
+    expectedResult: (item) => {
+      expect(item.id).toBe(39077);
+      const episodes = item.episodes_details;
+      expect(Array.isArray(episodes)).toBe(true);
+      const seasons = new Set(episodes.map(({ season }) => season));
+      expect(seasons.size).toBeGreaterThan(1);
+
+      for (const field of ["id", "title", "description"]) {
+        withErrorContext(`Episode ${field}`, () => {
+          const values = episodes.map((episode) => episode[field]);
+          values.forEach((value) => expect(value).toMatch(/\S/));
+          expect(new Set(values).size).toBe(episodes.length);
+        });
+      }
     },
   },
 

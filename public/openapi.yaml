@@ -25,7 +25,7 @@ info:
     Rotten Tomatoes ÷ 20, AlloCiné native, etc.). `minimum_ratings` uses
     the 0–5 scale when filtering movies and TV shows, and the 0–10 scale when filtering episodes.
     Movie and TV show searches by title or ID ignore this filter; episode searches support it.
-  version: 3.48.3
+  version: 3.49.0
   contact:
     name: Pierre Vanoverschelde
     url: https://github.com/pierrevano/whatson-api
@@ -905,6 +905,7 @@ paths:
 
         Title or ID searches support `item_type`, `page`, `limit`, `append_to_response`,
         `episodes_append_to_response`, `filtered_seasons`, and `is_adult` (default `false`).
+        Title searches support `sort_by` with optional `order`.
         Other filters and sorting options are ignored.
         Provide one title or ID parameter; an ID can match multiple items.
 
@@ -1058,7 +1059,7 @@ paths:
             enum: [ratings, popularity, top_ranking, mojo_rank]
         - name: order
           in: query
-          description: "Direction for `sort_by` (`asc` puts rank #1 first). Without `order`, ratings sort descending and popularity or chart ranks sort ascending. With `order` alone, sort by popularity when `popularity_filters` is supplied (other than `none`) and `ratings_filters` is absent, or by ratings otherwise. Without either parameter, use the default popularity, ratings, and title ordering."
+          description: "Direction for `sort_by` (`asc` puts rank #1 first). Without `order`, ratings sort descending and popularity or chart ranks sort ascending. With `order` alone and no `title` or external ID, sort by popularity when `popularity_filters` is supplied without `none` and `ratings_filters` is absent, or by ratings otherwise. Without `title`, an external ID, or sort parameters, use the default popularity, ratings, and title ordering."
           schema:
             type: string
             enum: [asc, desc]

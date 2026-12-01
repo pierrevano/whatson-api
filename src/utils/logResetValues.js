@@ -9,8 +9,8 @@ const isObject = (value) =>
  * Configured reset exclusions are skipped.
  * Value resets abort the script after logging when ABORT_ON_VALUE_RESET is enabled.
  *
- * @param {Object} data - The refreshed payload.
- * @param {Object|null} storedData - The payload currently stored.
+ * @param {Object|Object[]} data - The refreshed payload.
+ * @param {Object|Object[]|null} storedData - The payload currently stored.
  * @param {string} allocineURL - The AlloCiné URL
  * @param {string} [path] - The path of the key being walked.
  * @returns {boolean} Whether the update fails validation.
@@ -30,9 +30,34 @@ const logResetValues = (data, storedData, allocineURL, path = "") => {
   }
 
   if (process.env.ALLOW_VALUE_RESET === "true") return false;
+  let hasReset = false;
+
+  if (path === "episodes_details" && Array.isArray(storedData)) {
+    const episodesById = new Map();
+    for (const episode of data) {
+      const matches = episodesById.get(episode.id) ?? [];
+      matches.push(episode);
+      episodesById.set(episode.id, matches);
+    }
+
+    for (const storedEpisode of storedData) {
+      const id = storedEpisode?.id;
+      if (!id) continue;
+      for (const episode of episodesById.get(id) ?? []) {
+        const episodeHasReset = logResetValues(
+          episode,
+          storedEpisode,
+          allocineURL,
+          `${path}.${id}`,
+        );
+        if (episodeHasReset) hasReset = true;
+      }
+    }
+    return hasReset;
+  }
+
   if (!isObject(data) || !isObject(storedData)) return false;
 
-  let hasReset = false;
   for (const [key, storedValue] of Object.entries(storedData)) {
     const keyPath = path ? `${path}.${key}` : key;
     if (

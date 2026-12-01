@@ -76,7 +76,7 @@ const TOOLS = [
   {
     name: "search_titles",
     description:
-      "Search movies and TV shows with paginated results and ratings from multiple sources. Without title or an external ID, combine the available filters and sorting options. Title or ID searches support item_type, page, limit, append_to_response, episodes_append_to_response, filtered_seasons, and is_adult (default false). Other filters and sorting options are ignored. Provide one title or ID parameter; an ID can match multiple items. ID lookups return 400 if item_type is omitted and the ID matches both a movie and a TV show. Use movie or tvshow to select one type, or movie,tvshow to explicitly request both.",
+      "Search movies and TV shows with paginated results and ratings from multiple sources. Without title or an external ID, combine the available filters and sorting options. Title or ID searches support item_type, page, limit, append_to_response, episodes_append_to_response, filtered_seasons, and is_adult (default false). Title searches support sort_by with optional order. Other filters and sorting options are ignored. Provide one title or ID parameter; an ID can match multiple items. ID lookups return 400 if item_type is omitted and the ID matches both a movie and a TV show. Use movie or tvshow to select one type, or movie,tvshow to explicitly request both.",
     inputSchema: {
       type: "object",
       properties: {
@@ -221,7 +221,7 @@ const TOOLS = [
           type: "string",
           enum: ["asc", "desc"],
           description:
-            "Sort direction (ratings default to desc; others to asc). Without sort_by, order uses popularity when popularity_filters is set (not none) without ratings_filters; otherwise ratings.",
+            "Sort direction (ratings default to desc, others to asc). Without title, an external ID, or sort_by, order uses popularity when popularity_filters is set without none and ratings_filters is omitted, or ratings otherwise.",
         },
         page: {
           type: "integer",

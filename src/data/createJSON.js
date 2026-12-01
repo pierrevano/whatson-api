@@ -1,4 +1,3 @@
-const { config } = require("../config");
 const { getAllocinePopularity } = require("../content/getAllocinePopularity");
 const { getCertification } = require("../content/getCertification");
 const { getComposers } = require("../content/getComposers");
@@ -203,6 +202,7 @@ const createJSON = async (
     imdbHomepage,
     imdbId,
     tmdbData,
+    imdbData,
   );
   const lastEpisode = await getLastEpisode(
     allocineHomepage,
@@ -230,8 +230,10 @@ const createJSON = async (
     item_type,
   );
   const seasonsNumber =
-    (config.specialItems.includes(imdbId) && (imdbSeasonsNumber ?? null)) ||
-    (await getSeasonsNumber(allocineHomepage, tmdbData));
+    item_type === "movie"
+      ? null
+      : (imdbSeasonsNumber ??
+        (await getSeasonsNumber(allocineHomepage, tmdbData)));
   const status = await getStatus(
     allocineHomepage,
     tmdbData?.status,
