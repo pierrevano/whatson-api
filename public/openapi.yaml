@@ -6,6 +6,12 @@ info:
     Aggregate movie and TV show ratings from IMDb, Rotten Tomatoes, AlloCiné,
     Metacritic, Letterboxd, BetaSeries, SensCritique, TMDB, and Trakt.
 
+    **Authentication**
+
+    Pass your API key as the `api_key` query parameter, for example `https://whatson-api.onrender.com/?api_key=YOUR_API_KEY`.
+
+    Request a free API key or discuss sponsorship and custom limits by contacting me at https://pierrevano.github.io.
+
     **Rate limiting**
 
     | Tier | Requests per hour | Requests per day |
@@ -25,7 +31,7 @@ info:
     Rotten Tomatoes ÷ 20, AlloCiné native, etc.). `minimum_ratings` uses
     the 0–5 scale when filtering movies and TV shows, and the 0–10 scale when filtering episodes.
     Movie and TV show searches by title or ID ignore this filter; episode searches support it.
-  version: 3.49.0
+  version: 3.49.1
   contact:
     name: Pierre Vanoverschelde
     url: https://github.com/pierrevano/whatson-api
@@ -50,7 +56,7 @@ components:
       type: apiKey
       in: query
       name: api_key
-      description: Optional API key. Requests without a key use the anonymous limits.
+      description: Requests without a key use the anonymous limits.
 
   parameters:
     appendToResponse:
@@ -795,10 +801,8 @@ components:
       properties:
         code:
           type: integer
-          example: 404
         message:
           type: string
-          example: "No matching items found."
 
   responses:
     BadRequest:
@@ -807,6 +811,11 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+          example:
+            code: 400
+            message: >-
+              Invalid query parameters provided. Please specify supported parameter names.
+              Received 'unsupported_parameter'.
     SponsorLimitRequired:
       description: A sponsor API key is required for limit values above 20.
       content:
@@ -824,18 +833,29 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+          example:
+            code: 404
+            message: No matching items found.
     MethodNotAllowed:
       description: Method not allowed.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+          example:
+            code: 405
+            message: >-
+              Invalid method provided. Please specify one of the allowed methods.
+              Allowed methods are: GET. Received 'POST /'.
     RateLimitExceeded:
       description: Rate limit exceeded. Retry after the indicated delay.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+          example:
+            code: 429
+            message: Too many requests (200 req/min limit).
       headers:
         Retry-After:
           description: Seconds to wait before retrying.
@@ -848,6 +868,9 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+          example:
+            code: 500
+            message: Something went wrong.
     ServiceUnavailable:
       description: Service unavailable (connection issue or query processing time limit exceeded).
       content:
@@ -1218,6 +1241,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+              example:
+                code: 403
+                message: >-
+                  A sponsor API key is required. Please use a sponsor API key or become a $1/month sponsor for access: https://pierrevano.github.io
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
         "429":

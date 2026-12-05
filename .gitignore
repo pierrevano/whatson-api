@@ -16,7 +16,7 @@ package-lock.json
 junit.xml
 reports/*
 
-# Scripts (not versioned)
+# Scripts
 scripts
 src/data/checkIds.sh
 src/data/getAllIds.sh

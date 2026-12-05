@@ -107,7 +107,38 @@ const sendPreferencesRequest = async (
 
   if (post) {
     const filter = { email };
-    const updateDoc = { $set: preferences };
+    const { add_favorites, remove_favorite, ...updates } = preferences;
+    const protectedFields = [
+      "email",
+      "favorite_changes",
+      "favorites",
+      "removed_favorites",
+    ];
+    for (const key of Object.keys(updates)) {
+      const [field] = key.split(".");
+      if (protectedFields.includes(field)) delete updates[key];
+    }
+
+    const additions = Array.isArray(add_favorites)
+      ? add_favorites.filter(
+          (id) => typeof id === "string" && id && id !== remove_favorite,
+        )
+      : [];
+    const removal = typeof remove_favorite === "string" ? remove_favorite : "";
+    if (additions.length && removal) {
+      return sendResponse(res, 400, {
+        message: "Send favorite additions and removals in separate requests.",
+      });
+    }
+
+    const updateDoc = { $set: updates };
+    if (additions.length) {
+      updateDoc.$addToSet = { favorites: { $each: additions } };
+      updateDoc.$pull = { removed_favorites: { $in: additions } };
+    } else if (removal) {
+      updateDoc.$addToSet = { removed_favorites: removal };
+      updateDoc.$pull = { favorites: removal };
+    }
     const options = { upsert: true };
 
     try {
@@ -123,16 +154,19 @@ const sendPreferencesRequest = async (
     try {
       const preferences = await collectionNamePreferences.findOne(
         { email },
-        { projection: { _id: 0 } },
+        { projection: { _id: 0, favorite_changes: 0 } },
       );
 
       if (!preferences) {
         return sendResponse(res, 404, {
           message: "Preferences not found for the given email.",
         });
-      } else {
-        return sendResponse(res, 200, preferences);
       }
+
+      if (Array.isArray(preferences.favorites)) {
+        preferences.favorites = JSON.stringify(preferences.favorites);
+      }
+      return sendResponse(res, 200, preferences);
     } catch (error) {
       return sendInternalError(res, error);
     }

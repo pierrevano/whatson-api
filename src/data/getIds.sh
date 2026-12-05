@@ -896,7 +896,7 @@ if [[ -n $FILMS_ASSETS_PATH ]] && [[ $(wc -l < $FILMS_IDS_FILE_PATH | awk '{prin
   done
 
   cd $FILMS_ASSETS_PATH
-  vercel --prod --token=$VERCEL_TOKEN
+  vercel --prod --token=$VERCEL_TOKEN || exit $?
   echo "Uploading $FILMS_ASSETS_PATH to $BASE_URL_ASSETS"
 else
   echo "The file either doesn't exist, is empty, or has fewer than 6000 lines."

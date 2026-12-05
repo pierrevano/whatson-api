@@ -18,6 +18,12 @@ Use of the API and any returned data is subject to [API_TERMS.md](./API_TERMS.md
 
 ⚠️ This API is currently running on Render's free tier. If you'd like to help keep it active at all times, please consider supporting the project via GitHub Sponsors, Patreon, or Buy Me a Coffee. For any additional feedback, you can also join the Discord server: https://discord.gg/SpKw8Zg5vT.
 
+### Authentication
+
+Pass your API key as the `api_key` query parameter, for example `https://whatson-api.onrender.com/?api_key=YOUR_API_KEY`.
+
+Request a free API key or discuss sponsorship and custom limits by contacting me at https://pierrevano.github.io.
+
 ### Rate limits
 
 | Tier                     | Requests per hour |                           Requests per day |
@@ -27,7 +33,7 @@ Use of the API and any returned data is subject to [API_TERMS.md](./API_TERMS.md
 | $1/month sponsor API key |   No hourly limit |                                     10,000 |
 | Custom sponsor API key   |   No hourly limit | [Contact me](https://pierrevano.github.io) |
 
-All tiers are also limited to 200 requests per minute. When a limit is exceeded, the API returns a `429` response with a `Retry-After` header. Request a free API key or discuss sponsorship and custom limits by contacting me at https://pierrevano.github.io.
+All tiers are also limited to 200 requests per minute. When a limit is exceeded, the API returns a `429` response with a `Retry-After` header.
 
 Page size is 20 by default. Values above 20 require a sponsor API key to help cover bandwidth and processing costs.
 
