@@ -1,6 +1,9 @@
 const compression = require("compression");
 const cors = require("cors");
 const express = require("express");
+const { constants } = require("node:zlib");
+
+const { config } = require("../config");
 const { reportErrorResponses } = require("../utils/sendToNewRelic");
 
 /**
@@ -28,7 +31,23 @@ const applyBaseMiddleware = (app, { staticDir }) => {
   });
 
   /* Use compression middleware. */
-  app.use(compression());
+  app.use(
+    compression({
+      brotli: {
+        params: {
+          [constants.BROTLI_PARAM_QUALITY]: config.responseBrotliQuality,
+        },
+      },
+      filter(req, res) {
+        const contentLength = Number(res.getHeader("Content-Length"));
+        const encoding = res.getHeader("Content-Encoding") || "identity";
+        if (encoding === "identity" && Number.isFinite(contentLength)) {
+          res.locals.responseBytesUncompressed = contentLength;
+        }
+        return compression.filter(req, res);
+      },
+    }),
+  );
 
   /* Use CORS middleware. */
   app.use(

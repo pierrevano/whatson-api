@@ -5,6 +5,19 @@ const { config } = require("../config");
 const { filterEpisodesBySeason } = require("./filterEpisodesBySeason");
 const { resolveLimit } = require("./utils/resolveLimit");
 
+const lookupMisses = new Map();
+
+const cacheLookupMiss = (key, error) => {
+  if (!key || lookupMisses.has(key)) return;
+  if (lookupMisses.size >= config.responseCacheMaxLookupMisses) {
+    lookupMisses.delete(lookupMisses.keys().next().value);
+  }
+  lookupMisses.set(key, {
+    error,
+    expiresAt: Date.now() + config.responseCacheLookupMissTtlMs,
+  });
+};
+
 // Utility to normalize strings for fuzzy title matching
 const normalizeString = (str) =>
   str
@@ -30,6 +43,7 @@ const findId = async (json, append_to_response, filtered_seasons) => {
 
   const limit = resolveLimit(json.limit);
   const page = Number(json.page) || config.page;
+  const emptyResult = { limit, page, results: [], total_results: 0 };
 
   const keysMapping = {
     allocineid: "allocine.id",
@@ -64,8 +78,7 @@ const findId = async (json, append_to_response, filtered_seasons) => {
       const normalizedTitle = normalizeString(value);
 
       // Return no results for a blank title.
-      if (!normalizedTitle)
-        return { limit, page, results: [], total_results: 0 };
+      if (!normalizedTitle) return emptyResult;
 
       // Build the title search pattern.
       const normalizedInput = normalizedTitle
@@ -162,6 +175,18 @@ const findId = async (json, append_to_response, filtered_seasons) => {
     query.item_type = itemType;
   }
 
+  const requiresItemTypeCheck =
+    lookupType !== "title" && json.item_type === undefined;
+  const missKey =
+    lookupType !== "title"
+      ? JSON.stringify([query, requiresItemTypeCheck])
+      : null;
+  const miss = lookupMisses.get(missKey);
+  if (miss && Date.now() < miss.expiresAt) {
+    return miss.error ? { error: miss.error } : emptyResult;
+  }
+  if (miss) lookupMisses.delete(missKey);
+
   // Step 2: Build the projection object
   const projection = buildProjection(
     append_to_response,
@@ -183,14 +208,20 @@ const findId = async (json, append_to_response, filtered_seasons) => {
     }
   };
 
-  if (lookupType !== "title" && json.item_type === undefined) {
+  if (requiresItemTypeCheck) {
     const matchingTypes = await executeQuery("distinct", () =>
       collectionData.distinct("item_type", query, {
         maxTimeMS: config.queryMaxTimeMS,
       }),
     );
+    if (matchingTypes.length === 0) {
+      cacheLookupMiss(missKey);
+      return emptyResult;
+    }
     if (matchingTypes.length > 1) {
-      return { error: config.requiredItemTypeMessage };
+      const error = config.requiredItemTypeMessage;
+      cacheLookupMiss(missKey, error);
+      return { error };
     }
   }
 
@@ -241,6 +272,7 @@ const findId = async (json, append_to_response, filtered_seasons) => {
       }),
     );
   }
+  if (results.length === 0 && total_results === 0) cacheLookupMiss(missKey);
 
   // Step 4: Filter by seasons if needed
   if (filtered_seasons) {

@@ -212,7 +212,10 @@ const config = {
   minimumFutureReleaseVoteCount: 600,
   ratingsDelayMs: 500,
   recentUpdateHours: 18,
+  responseBrotliQuality: 5,
+  responseCacheLookupMissTtlMs: 60 * 60 * 1000,
   responseCacheMaxAgeSeconds: 12 * 60 * 60,
+  responseCacheMaxLookupMisses: 5000,
   thirdPartyStatusTimeoutMs: 480000,
 
   /* CircleCI settings */

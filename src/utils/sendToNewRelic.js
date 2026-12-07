@@ -1,3 +1,5 @@
+const { config } = require("../config");
+
 let newrelic;
 const isNewRelicEnabled =
   !process.env.DISABLE_NEW_RELIC || process.env.DISABLE_NEW_RELIC !== "true";
@@ -120,11 +122,18 @@ function reportErrorResponses(req, res, next) {
       if (req.method === "HEAD" || statusCode === 204 || statusCode === 304) {
         responseBytes = 0;
       }
+      const responseEncoding = res.getHeader("Content-Encoding") || "identity";
       newrelic.addCustomAttributes({
+        brotli_quality:
+          responseEncoding === "br" ? config.responseBrotliQuality : undefined,
         deployment_commit: process.env.RENDER_GIT_COMMIT || "unknown",
         render_service_id: process.env.RENDER_SERVICE_ID || "unknown",
         response_bytes: responseBytes,
-        response_encoding: res.getHeader("Content-Encoding") || "identity",
+        response_bytes_uncompressed:
+          responseEncoding === "identity"
+            ? responseBytes
+            : res.locals.responseBytesUncompressed,
+        response_encoding: responseEncoding,
       });
       newrelic.recordMetric("ResponseBytes", responseBytes);
     }
