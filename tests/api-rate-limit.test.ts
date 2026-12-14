@@ -26,6 +26,7 @@ const { client, collectionApiKey } = require("../src/utils/mongoClient");
 const { config } = require("../src/config");
 const { generateRandomIp } = require("./utils/generateRandomIp");
 const { getRateLimiterKey } = require("../src/routes/utils/getRateLimiterKey");
+const { handleRequestError } = require("../src/utils/sendRequest");
 const { limiter } = require("../src/routes/utils/rateLimiter");
 const { resolveLimit } = require("../src/routes/utils/resolveLimit");
 
@@ -419,6 +420,27 @@ describe("What's on? API rate limiting tests", () => {
     test("rejects anonymous requests when the client address is unavailable", async () => {
       const response = await requestLimit(undefined);
       expect(response.status).toBe(503);
+    });
+
+    test("returns 503 instead of using anonymous limits when key lookup fails", async () => {
+      jest
+        .spyOn(collectionApiKey, "findOne")
+        .mockRejectedValue(new Error("private error details"));
+      jest.spyOn(console, "error").mockImplementation(() => {});
+      const res = {
+        locals: {},
+        status: jest.fn().mockReturnThis(),
+        json: jest.fn(),
+      };
+
+      await requestLimit("203.0.113.7", "lookup-failure").catch((error) =>
+        handleRequestError(error, {}, res, jest.fn()),
+      );
+      expect(res.status).toHaveBeenCalledWith(503);
+      expect(res.json).toHaveBeenCalledWith({
+        code: 503,
+        message: config.apiKeyLookupFailedMessage,
+      });
     });
 
     test.each(["sponsor", "internal"])(

@@ -9,8 +9,8 @@ const { recordRequests } = require("./recordRequests");
 const { reportError } = require("./sendToNewRelic");
 
 /**
- * Normalises Express responses by attaching a status code and optional payload, while reporting
- * non-success cases to New Relic for observability.
+ * Normalises Express responses by attaching a status code and payload, while reporting
+ * errors to New Relic for observability.
  *
  * @param {import("express").Response} res - Express response instance.
  * @param {number} statusCode - HTTP status code to return.
@@ -182,6 +182,10 @@ const sendPreferencesRequest = async (
  */
 const sendInternalError = async (res, error) => {
   console.error("Internal server error:", error);
+
+  if (error.code === "API_KEY_LOOKUP_FAILED") {
+    return sendResponse(res, 503, { message: error.message }, error);
+  }
 
   if (error instanceof MongoServerError && error.code === 50) {
     return sendResponse(

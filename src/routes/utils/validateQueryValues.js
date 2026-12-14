@@ -23,6 +23,9 @@ const validateQueryValues = (req, res, next) => {
       message: config.invalidQueryValuesMessage,
     });
   }
+  if (/\s/.test(normalizedQuery.api_key)) {
+    return sendResponse(res, 400, { message: config.invalidApiKeyMessage });
+  }
 
   req.query = normalizedQuery;
   next();

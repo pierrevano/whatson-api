@@ -85,6 +85,15 @@ const params = {
     },
   },
 
+  api_key_with_whitespace: {
+    query: "",
+    api_key: "test%20key",
+    expectedResult: (data, response) => {
+      expect(response.status).toBe(400);
+      expect(data).toEqual({ code: 400, message: config.invalidApiKeyMessage });
+    },
+  },
+
   duplicate_api_key_parameter_names: {
     query: "?API_KEY=invalid",
     expectedResult: (data, response) => {

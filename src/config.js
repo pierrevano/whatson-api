@@ -89,6 +89,9 @@ const config = {
   ],
   booleanQueryValues: ["false", "true"],
   itemTypes: ["movie", "tvshow"],
+  apiKeyLookupFailedMessage:
+    "Unable to validate the API key. Please try again later.",
+  invalidApiKeyMessage: "Invalid api_key provided. Whitespace is not allowed.",
   invalidAppendToResponseMessage:
     "Invalid append_to_response provided. Please specify one or more of 'awards', 'certification_variants', 'composers', 'countries_of_origin', 'critics_rating_details', 'directors', 'episodes_details', 'genres', 'highest_episode', 'image_variants', 'last_episode', 'lowest_episode', 'mojo', 'networks', 'next_episode', 'original_title', 'parents_guide', 'platforms_links', 'production_companies', 'tagline', 'title_variants', 'trailer'.",
   invalidBooleanMessage:

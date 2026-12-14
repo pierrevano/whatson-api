@@ -18,9 +18,7 @@ const getInternalApiKey = require("./getInternalApiKey");
  */
 const getUpdates = async (req, res) => {
   try {
-    const api_key_query = req.query.api_key || "api_key_not_provided";
-    req.query.api_key = api_key_query;
-
+    const api_key_query = req.query.api_key;
     const apiKeyDoc = await getApiKey(api_key_query);
     if (!isSponsorApiKey(apiKeyDoc)) {
       return sendResponse(res, 403, {

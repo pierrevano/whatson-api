@@ -25,8 +25,10 @@ const getApiKey = async (value) => {
     }
     cache.set(value, { doc, expiresAt: Date.now() + config.cacheTtlMs });
     return doc;
-  } catch {
-    return null;
+  } catch (cause) {
+    const error = new Error(config.apiKeyLookupFailedMessage, { cause });
+    error.code = "API_KEY_LOOKUP_FAILED";
+    throw error;
   }
 };
 

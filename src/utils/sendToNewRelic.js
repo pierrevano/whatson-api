@@ -5,6 +5,7 @@ const isNewRelicEnabled =
   !process.env.DISABLE_NEW_RELIC || process.env.DISABLE_NEW_RELIC !== "true";
 
 if (isNewRelicEnabled) {
+  process.env.NEW_RELIC_ERROR_COLLECTOR_IGNORE_ERROR_CODES ??= "400-499";
   newrelic = require("newrelic");
 }
 
@@ -61,7 +62,8 @@ function sendToNewRelic(
  * @returns {void}
  */
 function reportError(data, responseWithCode, statusCode, error, res) {
-  if (statusCode < 400 || (statusCode === 429 && res)) return;
+  const minimumErrorStatus = res ? 500 : 400;
+  if (statusCode < minimumErrorStatus) return;
 
   if (res) {
     if (res.locals.newRelicErrorReported) return;
