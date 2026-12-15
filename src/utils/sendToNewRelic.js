@@ -41,13 +41,11 @@ function sendToNewRelic(
     return;
   }
 
-  const attributes = customAttributes ?? req.query;
-  console.log("New Relic custom attributes:", attributes);
-
   if (!newrelic) {
     return;
   }
 
+  const { api_key: _apiKey, ...attributes } = customAttributes ?? req.query;
   newrelic.addCustomAttributes(attributes);
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "whatson-api",
-  "version": "3.49.3",
+  "version": "3.49.4",
   "description": "What's on? API to retrieve movies and tvshows",
   "main": "index.js",
   "scripts": {
@@ -89,7 +89,7 @@
     "newrelic": "14.1.2",
     "playwright": "^1.66.0",
     "prettier": "^3.10.3",
-    "rate-limiter-flexible": "^11.7.1",
+    "rate-limiter-flexible": "^11.8.0",
     "shelljs": "^0.10.0",
     "tough-cookie": "^6.1.1"
   },

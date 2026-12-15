@@ -143,8 +143,6 @@ const limiter = async (req, res, next) => {
       ).toISOString(),
     };
 
-    console.log("Rate Limit Headers:", rateLimitHeaders);
-
     res.set(rateLimitHeaders);
     sendToNewRelic(req, null, null, rateLimitHeaders);
     next();
@@ -155,8 +153,6 @@ const limiter = async (req, res, next) => {
     const rateLimitHeaders = {
       "Retry-After": Math.ceil(result.msBeforeNext / 1000),
     };
-
-    console.log("Rate Limit Headers on error:", rateLimitHeaders);
 
     res.set(rateLimitHeaders);
     sendToNewRelic(req, null, null, {

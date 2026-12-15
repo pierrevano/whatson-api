@@ -183,17 +183,13 @@ const sendPreferencesRequest = async (
 const sendInternalError = async (res, error) => {
   console.error("Internal server error:", error);
 
-  if (error.code === "API_KEY_LOOKUP_FAILED") {
-    return sendResponse(res, 503, { message: error.message }, error);
-  }
-
-  if (error instanceof MongoServerError && error.code === 50) {
-    return sendResponse(
-      res,
-      503,
-      { message: config.queryTimeoutMessage },
-      error,
-    );
+  const apiKeyLookupFailed = error.code === "API_KEY_LOOKUP_FAILED";
+  const isQueryTimeout = error instanceof MongoServerError && error.code === 50;
+  if (apiKeyLookupFailed || isQueryTimeout) {
+    const message = apiKeyLookupFailed
+      ? config.apiKeyLookupFailedMessage
+      : config.queryTimeoutMessage;
+    return sendResponse(res, 503, { message }, error);
   }
 
   const message = isMongoMemoryLimitError(error)
