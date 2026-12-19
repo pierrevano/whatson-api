@@ -26,7 +26,7 @@ const sendResponse = (res, statusCode, data, error) => {
     ) {
       res.set(
         "Cache-Control",
-        `private, max-age=${config.responseCacheMaxAgeSeconds}`,
+        `private, max-age=${config.responseCacheControlMaxAgeSeconds}`,
       );
     }
     recordRequests(res.req, data);

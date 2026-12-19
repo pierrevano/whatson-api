@@ -106,15 +106,18 @@ const abortOnAccessDenied = (
 /**
  * Navigates with retries and refreshes browser state when required.
  *
- * @param {import("playwright").Page} page
+ * @param {() => import("playwright").Page | Promise<import("playwright").Page>} getPage
  * @param {{
  *   url: string,
  *   origin: string,
  *   waitUntil: "domcontentloaded"|"networkidle",
  * }} request
- * @returns {Promise<number|null>} The final document response status.
+ * @returns {Promise<{ page: import("playwright").Page, status: number|null }>} The page and final document response status.
  */
-const navigateWithRetries = async (page, request) => {
+const navigateWithRetries = async (getPage, request) => {
+  const isImdb =
+    new URL(request.url).hostname === new URL(config.baseURLIMDB).hostname;
+  let page;
   let lastDocumentStatus = null;
   let lastResponseAction = null;
   let sessionRefreshed = false;
@@ -128,30 +131,32 @@ const navigateWithRetries = async (page, request) => {
     }
   };
 
-  page.on("response", trackDocumentStatus);
+  for (let attempt = 0; attempt < NAVIGATION_RETRY_COUNT; attempt++) {
+    page = await getPage();
+    await throttleNavigation();
+    page.on("response", trackDocumentStatus);
 
-  try {
-    for (let attempt = 0; attempt < NAVIGATION_RETRY_COUNT; attempt++) {
+    try {
       let navigationError = null;
+      let pageTitle;
       lastDocumentStatus = null;
       lastResponseAction = null;
-
-      await throttleNavigation();
 
       try {
         await page.goto(request.url, {
           waitUntil: request.waitUntil,
           timeout: 30000,
         });
+        if (isImdb && lastResponseAction !== "captcha") {
+          pageTitle = await page.title();
+        }
       } catch (error) {
         navigationError = error;
       }
 
       if (
-        new URL(request.url).hostname ===
-          new URL(config.baseURLIMDB).hostname &&
-        (lastResponseAction === "captcha" ||
-          (!navigationError && (await page.title()) === "Human Verification"))
+        isImdb &&
+        (lastResponseAction === "captcha" || pageTitle === "Human Verification")
       ) {
         if (process.platform !== "darwin" || sessionRefreshed) {
           abortOnAccessDenied(request, lastDocumentStatus, true);
@@ -181,7 +186,7 @@ const navigateWithRetries = async (page, request) => {
           error.code = homepageStatusErrorCode;
           throw error;
         }
-        return lastDocumentStatus;
+        return { page, status: lastDocumentStatus };
       }
 
       if (attempt === NAVIGATION_RETRY_COUNT - 1) {
@@ -198,9 +203,9 @@ const navigateWithRetries = async (page, request) => {
       );
 
       if (accessDenied) await delay(config.retryDelay * 2 ** attempt);
+    } finally {
+      page.off("response", trackDocumentStatus);
     }
-  } finally {
-    page.off("response", trackDocumentStatus);
   }
 };
 

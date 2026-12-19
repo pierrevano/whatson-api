@@ -5,17 +5,23 @@ const { config } = require("../config");
 const { filterEpisodesBySeason } = require("./filterEpisodesBySeason");
 const { resolveLimit } = require("./utils/resolveLimit");
 
-const lookupMisses = new Map();
+const lookupCache = new Map();
 
-const cacheLookupMiss = (key, error) => {
-  if (!key || lookupMisses.has(key)) return;
-  if (lookupMisses.size >= config.responseCacheMaxLookupMisses) {
-    lookupMisses.delete(lookupMisses.keys().next().value);
+const getCachedLookup = (key) => {
+  const cached = lookupCache.get(key);
+  if (!cached) return;
+  if (Date.now() < cached.expiresAt) return cached.result;
+  lookupCache.delete(key);
+};
+
+const cacheLookup = (key, result) => {
+  if (!key || lookupCache.has(key)) return result;
+  if (lookupCache.size >= config.responseCacheIdLookupMaxEntries) {
+    lookupCache.delete(lookupCache.keys().next().value);
   }
-  lookupMisses.set(key, {
-    error,
-    expiresAt: Date.now() + config.responseCacheLookupMissTtlMs,
-  });
+  const expiresAt = Date.now() + config.responseCacheIdLookupTtlMs;
+  lookupCache.set(key, { result, expiresAt });
+  return result;
 };
 
 // Utility to normalize strings for fuzzy title matching
@@ -181,11 +187,22 @@ const findId = async (json, append_to_response, filtered_seasons) => {
     lookupType !== "title"
       ? JSON.stringify([query, requiresItemTypeCheck])
       : null;
-  const miss = lookupMisses.get(missKey);
-  if (miss && Date.now() < miss.expiresAt) {
-    return miss.error ? { error: miss.error } : emptyResult;
+  let resultKey;
+  if (missKey) {
+    const miss = getCachedLookup(missKey);
+    if (miss) return miss.error ? miss : emptyResult;
+
+    resultKey = JSON.stringify([
+      missKey,
+      append_to_response,
+      json.episodes_append_to_response,
+      filtered_seasons,
+      page,
+      limit,
+    ]);
+    const cached = getCachedLookup(resultKey);
+    if (cached) return cached;
   }
-  if (miss) lookupMisses.delete(missKey);
 
   // Step 2: Build the projection object
   const projection = buildProjection(
@@ -215,13 +232,10 @@ const findId = async (json, append_to_response, filtered_seasons) => {
       }),
     );
     if (matchingTypes.length === 0) {
-      cacheLookupMiss(missKey);
-      return emptyResult;
+      return cacheLookup(missKey, emptyResult);
     }
     if (matchingTypes.length > 1) {
-      const error = config.requiredItemTypeMessage;
-      cacheLookupMiss(missKey, error);
-      return { error };
+      return cacheLookup(missKey, { error: config.requiredItemTypeMessage });
     }
   }
 
@@ -272,14 +286,16 @@ const findId = async (json, append_to_response, filtered_seasons) => {
       }),
     );
   }
-  if (results.length === 0 && total_results === 0) cacheLookupMiss(missKey);
 
   // Step 4: Filter by seasons if needed
   if (filtered_seasons) {
     results = await filterEpisodesBySeason(results, filtered_seasons);
   }
 
-  return { limit, page, results, total_results };
+  const result = { limit, page, results, total_results };
+  if (results.length) return cacheLookup(resultKey, result);
+  if (!total_results) return cacheLookup(missKey, emptyResult);
+  return result;
 };
 
 module.exports = findId;

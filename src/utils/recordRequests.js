@@ -1,3 +1,4 @@
+const { b64Decode } = require("./b64EncodeAndDecode");
 const { collectionData, collectionRequests } = require("./mongoClient");
 const { getApiKey } = require("../routes/utils/getApiKey");
 
@@ -18,13 +19,14 @@ const recordRequests = async (req, data) => {
     if (apiKey?.is_internal) return;
 
     const { id, item_type } = data;
-    const item = data.allocine
+    const item = data.allocine?.url
       ? data
       : await collectionData.findOne(
           { id, item_type },
           { projection: { "allocine.url": 1 } },
         );
-    const allocineURL = new URL(item.allocine.url).pathname;
+    const homepage = item.allocine?.url || b64Decode(item._id);
+    const allocineURL = new URL(homepage).pathname;
 
     await collectionRequests.updateOne(
       { _id: allocineURL },

@@ -216,9 +216,9 @@ const config = {
   ratingsDelayMs: 500,
   recentUpdateHours: 18,
   responseBrotliQuality: 5,
-  responseCacheLookupMissTtlMs: 60 * 60 * 1000,
-  responseCacheMaxAgeSeconds: 12 * 60 * 60,
-  responseCacheMaxLookupMisses: 5000,
+  responseCacheControlMaxAgeSeconds: 2 * 60 * 60,
+  responseCacheIdLookupMaxEntries: 5000,
+  responseCacheIdLookupTtlMs: 60 * 60 * 1000,
   thirdPartyStatusTimeoutMs: 480000,
 
   /* CircleCI settings */

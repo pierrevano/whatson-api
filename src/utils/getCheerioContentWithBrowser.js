@@ -83,23 +83,22 @@ const readCheerioFromPage = async (page, options = {}) => {
  * Creates the long-lived browser session reused by selected requests.
  *
  * @param {typeof import("playwright").chromium} chromium
- * @returns {Promise<{ browser: import("playwright").Browser, context: import("playwright").BrowserContext, page: import("playwright").Page }>}
+ * @returns {Promise<{ browser: import("playwright").Browser, context: import("playwright").BrowserContext, page: import("playwright").Page|null }>}
  */
 const createSharedSession = async (chromium) => {
   const browser = await chromium.launch(HEADLESS_LAUNCH_OPTIONS);
   const context = await createBrowserContext(browser);
-  const page = await context.newPage();
   sharedConsentHandled = false;
-  return { browser, context, page };
+  return { browser, context, page: null };
 };
 
 /**
- * Returns the current shared session, recreating it if the browser was closed.
+ * Returns the current shared page, recreating it if it crashed or was closed.
  *
  * @param {typeof import("playwright").chromium} chromium
- * @returns {Promise<{ browser: import("playwright").Browser, context: import("playwright").BrowserContext, page: import("playwright").Page }>}
+ * @returns {Promise<import("playwright").Page>}
  */
-const getSharedSession = async (chromium) => {
+const getSharedPage = async (chromium) => {
   if (!sharedSessionPromise) {
     sharedSessionPromise = createSharedSession(chromium).catch((error) => {
       sharedSessionPromise = null;
@@ -109,16 +108,23 @@ const getSharedSession = async (chromium) => {
 
   const session = await sharedSessionPromise;
 
-  if (!session.browser.isConnected() || session.page.isClosed()) {
+  if (!session.browser.isConnected()) {
     try {
       await session.context.close();
     } catch (_) {}
 
     sharedSessionPromise = null;
-    return getSharedSession(chromium);
+    return getSharedPage(chromium);
   }
 
-  return session;
+  if (!session.page || session.page.isClosed()) {
+    session.page = await session.context.newPage();
+    session.page.once("crash", (crashedPage) => {
+      session.page = null;
+      crashedPage.close().catch(() => {});
+    });
+  }
+  return session.page;
 };
 
 /**
@@ -188,7 +194,7 @@ const loadCheerioWithDedicatedBrowser = async (chromium, request) => {
     const context = await createBrowserContext(browser);
     const page = await context.newPage();
 
-    const status = await navigateWithRetries(page, request);
+    const { status } = await navigateWithRetries(() => page, request);
 
     const $ = await readCheerioFromPage(page, {
       handleConsent: request.handleConsent,
@@ -219,9 +225,10 @@ const loadCheerioWithDedicatedBrowser = async (chromium, request) => {
 const loadCheerioWithSharedPage = async (chromium, request) =>
   runSharedNavigationTask(async () => {
     const startTime = Date.now();
-    const { page } = await getSharedSession(chromium);
-
-    const status = await navigateWithRetries(page, request);
+    const { page, status } = await navigateWithRetries(
+      () => getSharedPage(chromium),
+      request,
+    );
 
     // Handle consent only once per shared session.
     const handleConsent = request.handleConsent && !sharedConsentHandled;
