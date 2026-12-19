@@ -4,13 +4,24 @@ const { collectionData } = require("../utils/mongoClient");
 const { config } = require("../config");
 const { filterEpisodesBySeason } = require("./filterEpisodesBySeason");
 const { resolveLimit } = require("./utils/resolveLimit");
+const { sendToNewRelic } = require("../utils/sendToNewRelic");
 
 const lookupCache = new Map();
 
 const getCachedLookup = (key) => {
   const cached = lookupCache.get(key);
   if (!cached) return;
-  if (Date.now() < cached.expiresAt) return cached.result;
+  const remainingMs = cached.expiresAt - Date.now();
+  if (remainingMs > 0) {
+    const status = cached.result.results?.length
+      ? "cached_match"
+      : "cached_no_results";
+    sendToNewRelic(null, null, null, {
+      lookup_cache_age_ms: config.responseCacheIdLookupTtlMs - remainingMs,
+      lookup_cache_status: status,
+    });
+    return cached.result;
+  }
   lookupCache.delete(key);
 };
 
@@ -202,6 +213,7 @@ const findId = async (json, append_to_response, filtered_seasons) => {
     ]);
     const cached = getCachedLookup(resultKey);
     if (cached) return cached;
+    sendToNewRelic(null, null, null, { lookup_cache_status: "cache_miss" });
   }
 
   // Step 2: Build the projection object

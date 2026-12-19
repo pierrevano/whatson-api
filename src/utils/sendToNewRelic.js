@@ -21,7 +21,7 @@ function ignoreNewRelicTransaction() {
 /**
  * Adds request metadata and applies reporting rules.
  *
- * @param {import("express").Request} req - Express request.
+ * @param {import("express").Request|null} req - Express request.
  * @param {string|null} api_key_query - API key value.
  * @param {object|null} internal_api_key - API key document.
  * @param {Record<string, string|number|undefined>|undefined} customAttributes - Optional attributes to send.
