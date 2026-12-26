@@ -80,7 +80,7 @@ const parseImdbEpisodes = async (imdbHomepage, season) => {
 
 /**
  * Fetches episode details including ratings for all seasons of a tvshow.
- * @param {string} allocineHomepage - The AlloCiné homepage URL for the tvshow.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {string} imdbHomepage - The IMDb homepage URL for the tvshow.
  * @param {string} imdbId - The IMDb title ID for the tvshow.
  * @param {object} data - The TMDB API response data for the tvshow.

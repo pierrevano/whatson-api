@@ -1,6 +1,6 @@
 {
   "name": "whatson-api",
-  "version": "3.49.6",
+  "version": "3.49.7",
   "description": "What's on? API to retrieve movies and tvshows",
   "main": "index.js",
   "scripts": {
@@ -54,6 +54,7 @@
     "update-all-ids-tvshow": "node src/data/updateData.js tvshow update_ids update_db local active",
     "update-all-ids": "npm run update-all-ids-movie && npm run update-all-ids-tvshow && npm run test",
     "update-all-ids-sync": "npm run remove-temp-files && npm run update-all-ids-movie && npm run update-all-ids-tvshow && { npm run test-sync; status=$?; node src/utils/sendRecapEmail.js; exit $status; }",
+    "update-all-ids-sync-monitor": "NODE_OPTIONS=\"$NODE_OPTIONS --require=\\\"$PWD/scripts/monitor.cjs\\\"\" npm run update-all-ids-sync && node scripts/monitor.cjs recap",
     "update-all-ids-force-movie": "node src/data/updateData.js movie update_ids update_db local active no_check_db_ids 0 force",
     "update-all-ids-force-tvshow": "node src/data/updateData.js tvshow update_ids update_db local active no_check_db_ids 0 force",
     "update-all-ids-force": "npm run update-all-ids-force-movie && npm run update-all-ids-force-tvshow && npm run test",
@@ -75,7 +76,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "axios-retry": "^4.5.0",
     "cheerio": "^1.2.0",
     "compression": "^1.8.2",
@@ -85,11 +86,11 @@
     "express": "^5.3.0",
     "he": "^2.0.0",
     "jshashes": "^1.0.8",
-    "mongodb": "^7.10.1",
+    "mongodb": "^8.0.0",
     "newrelic": "14.1.2",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
-    "rate-limiter-flexible": "^11.8.0",
+    "rate-limiter-flexible": "^11.9.0",
     "shelljs": "^0.10.0",
     "tough-cookie": "^6.1.1"
   },

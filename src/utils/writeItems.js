@@ -5,7 +5,7 @@ const { config } = require("../config");
 /**
  * Writes the count of items to a file based on the type determined from the allocineHomepage.
  *
- * @param {string} allocineHomepage - The URL of the movie or tv show’s page on AlloCiné.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {Object} itemsCount - An object where keys are item names and values are counts.
  * @param {string} source - The source identifier to be included in the filename.
  * @returns {void}
@@ -29,7 +29,7 @@ const writeItemsNumber = (allocineHomepage, itemsCount, source) => {
 /**
  * Writes any data to a file as JSON, based on the type determined from the allocineHomepage.
  *
- * @param {string} allocineHomepage - The URL of the movie or TV show’s page on AlloCiné.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {string} itemsArray - The serialized payload to be written to the file.
  * @param {string} source - The source identifier to be included in the filename.
  * @returns {void}

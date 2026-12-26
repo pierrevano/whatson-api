@@ -22,7 +22,7 @@ const getSequentialEpisode = (lastEpisode, normalizedEpisodes) => {
 
 /**
  * Retrieves details of the next episode to air for a given tvshow, excluding ended shows and past episodes.
- * @param {string} allocineHomepage - The AlloCiné homepage URL for the tvshow.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {Array<Object>|null} episodesDetails - Array of episode objects for the tvshow.
  * @param {Object|null} lastEpisode - The last aired episode with season and episode numbers.
  * @param {Object|null} [data] - The TMDB API response data for the tvshow.

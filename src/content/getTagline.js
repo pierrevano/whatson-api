@@ -5,7 +5,7 @@ const { logErrors } = require("../utils/logErrors");
 /**
  * Returns the stored tagline, falling back to provided metadata when unavailable.
  *
- * @param {string} allocineHomepage - The item's source URL.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {{ tagline?: string|null }|null} [data] - Previously fetched metadata.
  * @returns {Promise<string|null>} The stored or provided tagline, or null.
  */

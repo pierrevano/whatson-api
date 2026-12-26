@@ -5,7 +5,7 @@ const { logResetValues } = require("../utils/logResetValues");
 
 /**
  * Upserts data when it passes the validation checks.
- * @param {string} allocineHomepage - Allocine homepage URL used for the _id.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {object} collectionData - The collection to upsert the data to.
  * @param {object} data - The data to upsert to the database.
  * @param {boolean} isEqual - Whether the remote and local payloads already match.

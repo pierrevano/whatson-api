@@ -5,6 +5,7 @@ const { generateUserAgent } = require("./generateUserAgent");
 const {
   getCheerioContentWithBrowser,
 } = require("./getCheerioContentWithBrowser");
+const { getRateLimitWaitMs } = require("./getRateLimitWaitMs");
 const { httpClient } = require("./httpClient");
 const { logErrors } = require("./logErrors");
 const { logExecutionTime } = require("./logExecutionTime");
@@ -32,25 +33,32 @@ const buildConfig = (configOverrides) => {
 };
 
 /**
- * Fetches HTML content and returns a Cheerio wrapper for subsequent parsing.
- * @param {string} url - The URL of the page you want to scrape.
- * @param {object} [options] - Axios request options, including headers and retry behaviour.
- * @param {string} origin - Identifier of the caller used for logging and retry diagnostics.
+ * Fetches HTML for parsing with Cheerio.
+ *
+ * @param {string} url - The URL of the page to fetch.
+ * @param {object|undefined} options - Axios request options.
+ * @param {string} origin - Caller name used for logging and retries.
  * @param {{
  *   handleConsent?: boolean,
  *   optional?: boolean,
  *   reuseSharedPage?: boolean,
- * }} [fallbackOptions] - Browser-specific options used only if the HTTP request is blocked. Set `optional` to return null on failure.
- * @returns {Promise<import("cheerio").CheerioAPI|null>} The Cheerio instance. Exhausted retries are passed to logErrors for required requests.
+ * }} [fallbackOptions] - Set `optional` to skip browser fallback and return null on failure.
+ * @returns {Promise<import("cheerio").CheerioAPI|null>} The Cheerio instance, or null if the page is skipped.
  */
 const getCheerioContent = async (url, options, origin, fallbackOptions) => {
   const maxAttempts = origin === "getMetacriticRating" ? 2 : config.retries;
+  const isLetterboxd = origin === "getLetterboxdRating";
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    let waitMs;
     try {
       const startTime = Date.now();
 
       const requestOptions = {
+        validateStatus: (status) =>
+          status === 429 ||
+          isLetterboxd ||
+          httpClient.defaults.validateStatus(status),
         ...buildConfig(options),
         metadata: {
           origin: origin || "No Origin specified",
@@ -60,7 +68,12 @@ const getCheerioContent = async (url, options, origin, fallbackOptions) => {
       const response = await httpClient.get(url, requestOptions);
 
       if (response.status !== 200) {
-        const statusError = new Error("Failed to retrieve data.");
+        if (response.status === 429 || response.status >= 500) {
+          waitMs = getRateLimitWaitMs(response.headers);
+        }
+        const statusError = new Error(
+          `Request failed with status code ${response.status}`,
+        );
         statusError.response = response;
         statusError.config = response.config;
         throw statusError;
@@ -70,13 +83,14 @@ const getCheerioContent = async (url, options, origin, fallbackOptions) => {
       logExecutionTime(origin, url, response.status, startTime);
       return $;
     } catch (error) {
-      if (fallbackOptions?.optional) return null;
-
       const statusCode = error?.response?.status;
-      const containsNullValue = url.includes("null");
-      let canRetry = attempt < maxAttempts && !containsNullValue;
-      const isBlocked = statusCode === 403 || statusCode === 202;
+      const containsNullValue = url.split(/[/?&=.#]/).includes("null");
+      const canRetry = attempt < maxAttempts && !containsNullValue;
+      if (fallbackOptions?.optional && (statusCode !== 429 || !canRetry)) {
+        return null;
+      }
 
+      const isBlocked = statusCode === 403 || statusCode === 202;
       if (isBlocked) {
         try {
           const $ = await getCheerioContentWithBrowser(
@@ -96,7 +110,7 @@ const getCheerioContent = async (url, options, origin, fallbackOptions) => {
           origin || "No Origin specified"
         } - ${url}: Request failed (attempt ${attempt}). Retrying...`;
         console.log(attemptLog);
-        await delay(config.retryDelay);
+        await delay(waitMs || config.retryDelay);
       } else {
         logErrors(error, url, origin);
       }

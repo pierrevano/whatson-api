@@ -15,7 +15,7 @@ const { logErrors } = require("../utils/logErrors");
 /**
  * It takes an allocineHomepage as an argument, and returns various metadata about the movie or tvshow.
  *
- * @param {string} allocineHomepage - The URL of the AlloCiné page for the movie or tvshow
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {boolean} compare - Whether to use compare mode.
  * @returns {Promise<{
  *   allocineTitle: string|null,

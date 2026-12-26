@@ -4,7 +4,7 @@ const networksCount = {};
 
 /**
  * Extracts the names of networks from a TMDB API response.
- * @param {string} allocineHomepage - The homepage of the item on AlloCiné.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {object} data - The TMDB API response data for the item.
  * @returns {Promise<string[]|null>} - An array of network names or null if not available.
  */

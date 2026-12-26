@@ -3,7 +3,7 @@ const { logErrors } = require("../utils/logErrors");
 
 /**
  * Retrieves the number of seasons for a tvshow from TMDB.
- * @param {string} allocineHomepage - The AlloCiné homepage URL for the movie or tvshow.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {object} data - The TMDB API response data for the item.
  * @returns {Promise<number|null>} - A promise that resolves with the TMDB number of seasons, or null if the number cannot be determined.
  */

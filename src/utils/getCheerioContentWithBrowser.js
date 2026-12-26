@@ -174,7 +174,7 @@ const closeSharedBrowserSession = async () => {
 };
 
 /**
- * Loads a page in a dedicated temporary browser instance and returns its Cheerio wrapper.
+ * Loads a page in a temporary browser.
  *
  * @param {typeof import("playwright").chromium} chromium
  * @param {{
@@ -183,7 +183,7 @@ const closeSharedBrowserSession = async () => {
  *   handleConsent: boolean,
  *   waitUntil: "domcontentloaded"|"networkidle",
  * }} request
- * @returns {Promise<import("cheerio").CheerioAPI>}
+ * @returns {Promise<import("cheerio").CheerioAPI|null>}
  */
 const loadCheerioWithDedicatedBrowser = async (chromium, request) => {
   let browser;
@@ -194,12 +194,13 @@ const loadCheerioWithDedicatedBrowser = async (chromium, request) => {
     const context = await createBrowserContext(browser);
     const page = await context.newPage();
 
-    const { status } = await navigateWithRetries(() => page, request);
+    const navigation = await navigateWithRetries(() => page, request);
+    if (!navigation) return null;
 
     const $ = await readCheerioFromPage(page, {
       handleConsent: request.handleConsent,
     });
-    logExecutionTime(request.origin, request.url, status, startTime);
+    logExecutionTime(request.origin, request.url, navigation.status, startTime);
     return $;
   } finally {
     if (browser) {
@@ -211,7 +212,7 @@ const loadCheerioWithDedicatedBrowser = async (chromium, request) => {
 };
 
 /**
- * Loads a page using the shared browser page and returns its Cheerio wrapper.
+ * Loads the URL in the shared browser page.
  *
  * @param {typeof import("playwright").chromium} chromium
  * @param {{
@@ -220,15 +221,17 @@ const loadCheerioWithDedicatedBrowser = async (chromium, request) => {
  *   handleConsent: boolean,
  *   waitUntil: "domcontentloaded"|"networkidle",
  * }} request
- * @returns {Promise<import("cheerio").CheerioAPI>}
+ * @returns {Promise<import("cheerio").CheerioAPI|null>}
  */
 const loadCheerioWithSharedPage = async (chromium, request) =>
   runSharedNavigationTask(async () => {
     const startTime = Date.now();
-    const { page, status } = await navigateWithRetries(
+    const navigation = await navigateWithRetries(
       () => getSharedPage(chromium),
       request,
     );
+    if (!navigation) return null;
+    const { page, status } = navigation;
 
     // Handle consent only once per shared session.
     const handleConsent = request.handleConsent && !sharedConsentHandled;
@@ -240,7 +243,7 @@ const loadCheerioWithSharedPage = async (chromium, request) =>
   });
 
 /**
- * Fetches HTML content through Playwright and returns a Cheerio wrapper.
+ * Fetches HTML through Playwright.
  *
  * @param {string} url
  * @param {string} origin
@@ -248,7 +251,7 @@ const loadCheerioWithSharedPage = async (chromium, request) =>
  *   handleConsent?: boolean,
  *   reuseSharedPage?: boolean,
  * }} [browserOptions]
- * @returns {Promise<import("cheerio").CheerioAPI>}
+ * @returns {Promise<import("cheerio").CheerioAPI|null>}
  */
 const getCheerioContentWithBrowser = async (
   url,

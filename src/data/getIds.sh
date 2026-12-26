@@ -1,6 +1,6 @@
 # Define the main variables
 BASE_URL_ASSETS=https://whatson-assets.vercel.app
-BROWSER_PATH="/Applications/Arc.app"
+BROWSER_PATH="/Applications/Dia.app"
 FILMS_ASSETS_PATH=./src/assets/
 ASSET_FILES=(films_ids.txt series_ids.txt popularity_ids_films.txt popularity_ids_series.txt skip_ids_films.txt skip_ids_series.txt)
 ALLOWED_DUPLICATE_IMDB_IDS=(tt13207736)

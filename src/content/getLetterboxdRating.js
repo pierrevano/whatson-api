@@ -4,26 +4,41 @@ const {
   getHomepageResponse,
   homepageStatusErrorCode,
 } = require("../utils/getHomepageResponse");
+const { getStoredUserRatings } = require("./utils/getStoredUserRatings");
 const { isNotNull } = require("../utils/isNotNull");
 const { logErrors } = require("../utils/logErrors");
 
 /**
- * It takes a letterboxdHomepage as an argument, and returns the usersRating and usersRatingCount of the item.
- * It only attempts to fetch and parse the content if a valid letterboxdId is provided.
+ * Returns the item's Letterboxd rating and vote count.
  *
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {string|null} letterboxdHomepage - The URL of the item's page on letterboxd.com
  * @param {string|null} letterboxdId - Optional item identifier
- * @returns {Promise<{ id: string, url: string, usersRating: number|null, usersRatingCount: number|null }|null>} An object containing the rating information, or null if not available
+ * @param {number} tmdbId - The TMDB ID of the item.
+ * @returns {Promise<{ usersRating: number|null, usersRatingCount: number|null }|null>} Rating details, or null if the ID is missing or the page is skipped.
  */
-const getLetterboxdRating = async (letterboxdHomepage, letterboxdId) => {
+const getLetterboxdRating = async (
+  allocineHomepage,
+  letterboxdHomepage,
+  letterboxdId,
+  tmdbId,
+) => {
   const maxAttempts = config.retries;
-  let letterboxdObj = null;
   let usersRating = null;
   let usersRatingCount = null;
 
   try {
     if (isNotNull(letterboxdId)) {
-      await getHomepageResponse(letterboxdHomepage, {
+      const storedRatings = await getStoredUserRatings(
+        allocineHomepage,
+        tmdbId,
+        "letterboxd",
+        letterboxdId,
+      );
+      if (storedRatings) return storedRatings;
+
+      const url = `${letterboxdHomepage}/`;
+      await getHomepageResponse(url, {
         serviceName: "Letterboxd",
         id: letterboxdId,
         allowedStatuses: [200, 403],
@@ -31,11 +46,12 @@ const getLetterboxdRating = async (letterboxdHomepage, letterboxdId) => {
 
       for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
         const $ = await getCheerioContent(
-          letterboxdHomepage,
+          url,
           undefined,
           "getLetterboxdRating",
           { handleConsent: true },
         );
+        if (!$) return null;
         const ldJsonTag = $('script[type="application/ld+json"]').html();
 
         if (!ldJsonTag) {
@@ -86,20 +102,14 @@ const getLetterboxdRating = async (letterboxdHomepage, letterboxdId) => {
           );
         }
 
-        letterboxdObj = {
-          id: letterboxdId,
-          url: letterboxdHomepage,
-          usersRating,
-          usersRatingCount,
-        };
-        break;
+        return { usersRating, usersRatingCount };
       }
     }
   } catch (error) {
     logErrors(error, letterboxdHomepage, "getLetterboxdRating");
   }
 
-  return letterboxdObj;
+  return null;
 };
 
 module.exports = { getLetterboxdRating };

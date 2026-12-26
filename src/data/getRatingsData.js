@@ -65,8 +65,10 @@ const getRatingsData = async ({
       tmdbId,
     );
     const letterboxdRating = await getLetterboxdRating(
+      allocineHomepage,
       letterboxdHomepage,
       letterboxdId,
+      tmdbId,
     );
     const metacriticRating = await getMetacriticRating(
       metacriticHomepage,
@@ -117,7 +119,12 @@ const getRatingsData = async ({
       tmdbId,
     ),
     getImdbRating(imdbHomepage, imdbData),
-    getLetterboxdRating(letterboxdHomepage, letterboxdId),
+    getLetterboxdRating(
+      allocineHomepage,
+      letterboxdHomepage,
+      letterboxdId,
+      tmdbId,
+    ),
     getMetacriticRating(metacriticHomepage, metacriticId),
     getRottenTomatoesRating(rottenTomatoesHomepage, rottenTomatoesId),
     getSensCritiqueRating(sensCritiqueHomepage, sensCritiqueId),

@@ -5,7 +5,7 @@ const { logErrors } = require("../utils/logErrors");
  * For movies: `title`
  * For TV shows: `name`
  *
- * @param {string} allocineHomepage - The AlloCiné homepage URL for the movie or tvshow.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {object} data - The TMDB API response data for the item.
  * @returns {Promise<string|null>} Resolved title from TMDB or null.
  */
@@ -24,7 +24,7 @@ const getTitle = async (allocineHomepage, data) => {
 /**
  * Retrieves title variants from provider-specific metadata.
  *
- * @param {string} allocineHomepage - The AlloCiné homepage URL for the movie or tvshow.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {object} allocineFirstInfo - AlloCiné metadata payload.
  * @returns {Promise<Record<string, string|null>>} Title variants keyed by locale.
  */

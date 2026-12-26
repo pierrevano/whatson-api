@@ -60,7 +60,9 @@ describe("Items are up to date", () => {
     "no item has all ratings keys set to null",
     async () => {
       const allRatingsNullQuery = {
-        $and: config.ratingsKeys.map((key) => ({ [key]: null })),
+        $and: config.ratingsKeys.map((key) => ({
+          [key === "imdb" ? "imdb.users_rating" : key]: null,
+        })),
       };
 
       const itemsWithAllRatingsNull =

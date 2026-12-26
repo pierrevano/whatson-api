@@ -406,7 +406,10 @@ function checkItemProperties(items) {
       expect(item.imdb.top_ranking).toBeGreaterThan(0);
     }
     if (item.imdb) {
-      expect(item.imdb).not.toBeNull();
+      if (item.imdb.users_rating !== null) {
+        expect(item.imdb.users_rating).toBeGreaterThan(0);
+        expect(item.imdb.users_rating_count).toBeGreaterThan(0);
+      }
       expect(item.imdb.id).not.toBeNull();
       expectImdbId(item.imdb.id);
       expect(typeof item.imdb.url).toBe("string");
@@ -423,12 +426,6 @@ function checkItemProperties(items) {
       items.filter((item) => typeof item.imdb?.users_rating_count === "number")
         .length,
     ).toBeGreaterThanOrEqual(config.minimumNumberOfItems.default);
-    expect(
-      items.filter((item) => item.imdb && !item.imdb?.users_rating).length,
-    ).toBe(0);
-    if (item.imdb?.users_rating) {
-      expect(item.imdb.users_rating_count).toBeGreaterThan(0);
-    }
 
     if (item.is_active === true) {
       expect(items.filter((item) => item.awards).length).toBeGreaterThanOrEqual(

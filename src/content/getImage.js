@@ -2,7 +2,7 @@ const { logErrors } = require("../utils/logErrors");
 
 /**
  * Retrieves the full image URL for a movie or tvshow from The Movie Database (TMDB) API.
- * @param {string} allocineHomepage - The homepage of the movie or tvshow on AlloCiné.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {object} data - The TMDB API response data for the item.
  * @returns {Promise<string|null>} The full image URL, or null when no image path is available. Errors are passed to logErrors.
  */
@@ -26,7 +26,7 @@ const getImage = async (allocineHomepage, data) => {
 /**
  * Retrieves image variants from provider-specific metadata.
  *
- * @param {string} allocineHomepage - The homepage of the movie or tvshow on AlloCiné.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {object} allocineFirstInfo - AlloCiné metadata payload.
  * @returns {Promise<Record<string, string|null>>} Image variants keyed by locale.
  */

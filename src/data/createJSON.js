@@ -33,7 +33,7 @@ const { getTraktResponse } = require("../utils/getTraktResponse");
  * Builds an item payload from provider metadata.
  * @param {string} allocineCriticsDetails - URL for the AlloCiné critics details page
  * @param {string} allocineURL - The AlloCiné URL
- * @param {string} allocineHomepage - The AlloCiné homepage URL
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {number} allocineId - The AlloCiné ID
  * @param {string} betaseriesHomepage - The BetaSeries homepage URL
  * @param {string} betaseriesId - The BetaSeries ID
@@ -288,7 +288,7 @@ const createJSON = async (
     : null;
 
   /* Creating an object called imdbObj. */
-  const imdbObj = usersRating
+  const imdbObj = imdbId
     ? {
         id: imdbId,
         url: imdbHomepage,
@@ -302,8 +302,8 @@ const createJSON = async (
   /* Creates a Letterboxd object if the letterboxd rating is not null. */
   const letterboxdObj = letterboxdRating?.usersRating
     ? {
-        id: letterboxdRating.id,
-        url: letterboxdRating.url,
+        id: letterboxdId,
+        url: letterboxdHomepage,
         users_rating: letterboxdRating.usersRating,
         users_rating_count: letterboxdRating.usersRatingCount,
       }

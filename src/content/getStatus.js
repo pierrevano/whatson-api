@@ -4,7 +4,7 @@ const { logAndAppendTempErrorLog, logErrors } = require("../utils/logErrors");
 
 /**
  * Normalizes a TV show status.
- * @param {string} allocineHomepage - The AlloCiné homepage URL for the tvshow.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {string|null|undefined} status - The source status to normalize.
  * @param {{ status: string|null }|null} [allocineInfo] - The item's AlloCiné metadata.
  * @returns {Promise<string|null>} The normalized status, or null for movies or unrecognized statuses.

@@ -12,7 +12,7 @@ const { logExecutionTime } = require("../utils/logExecutionTime");
  * It takes a betaseriesHomepage and allocineHomepage as arguments, and returns the usersRating and usersRatingCount of the item.
  * It only attempts to fetch and parse the content if a valid betaseriesId is provided.
  *
- * @param {string} allocineHomepage - The URL of the item's page on allocine.fr
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {string} betaseriesHomepage - The URL of the item's page on betaseries.com
  * @param {string|null} betaseriesId - Optional item identifier
  * @param {number} tmdbId - The TMDB ID of the item.
@@ -35,13 +35,7 @@ const getBetaseriesRating = async (
         "betaseries",
         betaseriesId,
       );
-      if (storedRatings) {
-        const { usersRatingCount } = storedRatings;
-        if (!Number.isInteger(usersRatingCount) || usersRatingCount < 1) {
-          throw new Error("Stored BetaSeries vote count is invalid.");
-        }
-        return storedRatings;
-      }
+      if (storedRatings) return storedRatings;
 
       await getHomepageResponse(betaseriesHomepage, {
         serviceName: "BetaSeries",

@@ -9,7 +9,7 @@ const { removeExtraChar } = require("../utils/removeExtraChar");
 /**
  * Retrieves a trailer URL from provided metadata or fallback sources.
  *
- * @param {string} allocineHomepage - Source page URL for the item.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {string|null} betaseriesHomepage - Fallback provider URL.
  * @param {string|null} betaseriesId - Fallback provider identifier.
  * @param {{ trailer?: string|null }|null} [data] - Previously fetched metadata.

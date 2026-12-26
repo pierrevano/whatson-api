@@ -65,7 +65,7 @@ const getImdbRating = async (imdbHomepage, imdbData) => {
     const parsedCount = parseInt(ratingsSummary?.voteCount, 10);
     const parsedTopRanking = parseInt(ratingsSummary?.topRanking?.rank, 10);
 
-    usersRating = isNaN(parsedRating) ? null : parsedRating;
+    usersRating = parsedRating > 0 ? parsedRating : null;
     usersRatingCount = isNaN(parsedCount) ? null : parsedCount;
     isAdult =
       typeof mainColumnData?.isAdult === "boolean"

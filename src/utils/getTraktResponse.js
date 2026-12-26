@@ -8,7 +8,7 @@ const { logErrors } = require("./logErrors");
 /**
  * Retrieves metadata for a movie or TV show from Trakt.
  *
- * @param {string} allocineHomepage - Source URL used to determine the item type.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {string} traktHomepage - Provider URL used for error reporting.
  * @param {number|string|null} traktId - Provider identifier or slug.
  * @returns {Promise<import("axios").AxiosResponse|null>}

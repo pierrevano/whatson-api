@@ -20,7 +20,7 @@ const { logErrors } = require("../utils/logErrors");
  * Refreshes the fields that are always updated on the stored What's on? payload
  * and checks whether the item can be reused based on the current IMDb rating data.
  *
- * @param {string} allocineHomepage - The AlloCiné homepage URL.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {string} allocineURL - The AlloCiné URL specific to the item.
  * @param {string} imdbHomepage - The IMDb homepage URL.
  * @param {string} imdbId - The IMDb ID of the item.
@@ -120,6 +120,9 @@ const compareUsersRating = async (
       );
       process.exit(1);
     }
+
+    /** Prevents reuse when the stored IMDb ID does not match. */
+    if (dataWithoutId.imdb?.id !== imdbId) return isEqualObj;
 
     dataWithoutId.is_active = isActive;
 
@@ -276,10 +279,6 @@ const compareUsersRating = async (
       dataWithoutId.lowest_episode = lowestEpisode;
     }
 
-    /**
-     * Updates the refresh timestamp before reusing the payload.
-     */
-    dataWithoutId.updated_at = new Date().toISOString();
     return {
       isEqual: true,
       data: dataWithoutId,

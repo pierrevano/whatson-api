@@ -6,7 +6,7 @@ const { updateToReadableString } = require("../utils/updateToReadableString");
 
 /**
  * Retrieves details of the last episode to have aired for a given tvshow, including its episode type from The Movie Database (TMDB) API.
- * @param {string} allocineHomepage - The AlloCiné homepage URL for the tvshow.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {Array<Object>|null} episodesDetails - Array of episode metadata objects for the tvshow.
  * @param {object} data - The TMDB API response data for the tvshow.
  * @returns {Promise<Object|null>} A promise that resolves to an object containing the last episode's details, or null if no valid episode is found.

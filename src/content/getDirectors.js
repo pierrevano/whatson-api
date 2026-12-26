@@ -2,7 +2,7 @@ const { logErrors } = require("../utils/logErrors");
 
 /**
  * Retrieves director names from the item metadata.
- * @param {string} allocineHomepage - The homepage of the movie or tvshow on AlloCiné.
+ * @param {string} allocineHomepage - The homepage of the movie or tv show on AlloCiné.
  * @param {object|null} data - The item metadata.
  * @param {object} [tmdbData] - TMDB data.
  * @param {object|null} [imdbCredits] - IMDb credits.

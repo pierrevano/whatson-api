@@ -112,14 +112,17 @@ const abortOnAccessDenied = (
  *   origin: string,
  *   waitUntil: "domcontentloaded"|"networkidle",
  * }} request
- * @returns {Promise<{ page: import("playwright").Page, status: number|null }>} The page and final document response status.
+ * @returns {Promise<{ page: import("playwright").Page, status: number|null }|null>} The page and final document status, or null if skipped.
  */
 const navigateWithRetries = async (getPage, request) => {
   const isImdb =
     new URL(request.url).hostname === new URL(config.baseURLIMDB).hostname;
+  const isLetterboxd = request.origin === "getLetterboxdRating";
+  const actionHeader = isLetterboxd ? "cf-mitigated" : "x-amzn-waf-action";
   let page;
   let lastDocumentStatus = null;
   let lastResponseAction = null;
+  let retriedChallenge = false;
   let sessionRefreshed = false;
   const trackDocumentStatus = (response) => {
     if (
@@ -127,7 +130,7 @@ const navigateWithRetries = async (getPage, request) => {
       response.frame() === page.mainFrame()
     ) {
       lastDocumentStatus = response.status();
-      lastResponseAction = response.headers()["x-amzn-waf-action"];
+      lastResponseAction = response.headers()[actionHeader];
     }
   };
 
@@ -152,6 +155,17 @@ const navigateWithRetries = async (getPage, request) => {
         }
       } catch (error) {
         navigationError = error;
+      }
+
+      if (isLetterboxd && lastResponseAction === "challenge") {
+        if (retriedChallenge) return null;
+        retriedChallenge = true;
+        console.log(
+          `${request.origin} - ${request.url}: Cloudflare challenge. Retrying...`,
+        );
+        await delay(config.retryDelay);
+        attempt--;
+        continue;
       }
 
       if (

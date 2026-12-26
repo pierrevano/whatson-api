@@ -51,6 +51,9 @@ const loopItems = async (
 ) => {
   let createJsonCounter = 0;
   let itemCounter = 0;
+  const ratingsKeysExceptImdb = config.ratingsKeys.filter(
+    (key) => key !== "imdb",
+  );
 
   // Loop through jsonArray with the given start index
   for (let index = index_to_start; index < jsonArray.length; index++) {
@@ -202,7 +205,10 @@ const loopItems = async (
         );
       }
 
-      if (areAllNullOrUndefined(data, config.ratingsKeys)) {
+      if (
+        data.imdb?.users_rating == null &&
+        areAllNullOrUndefined(data, ratingsKeysExceptImdb)
+      ) {
         logAndAppendTempErrorLog(
           `All ratings are null for the item at index ${index} - ${JSON.stringify(data)}`,
         );
